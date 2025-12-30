@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="es" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bingo Number Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      font-family: 'Fredoka', sans-serif;
+    }
+    
+    .bingo-ball {
+      background: linear-gradient(145deg, #1a1a1a 0%, #000000 50%, #1a1a1a 100%);
+      box-shadow: 
+        0 20px 60px rgba(0,0,0,0.4),
+        inset 0 -10px 30px rgba(255,255,255,0.1),
+        inset 0 10px 30px rgba(255,255,255,0.15);
+    }
+    
+    .bingo-ball::before {
+      content: '';
+      position: absolute;
+      top: 15%;
+      left: 20%;
+      width: 30%;
+      height: 20%;
+      background: radial-gradient(ellipse, rgba(255,255,255,0.4) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    
+    .spin-button {
+      background: linear-gradient(180deg, #FFB800 0%, #FF9500 50%, #FF7A00 100%);
+      box-shadow: 
+        0 8px 0 #CC6200,
+        0 12px 20px rgba(0,0,0,0.3);
+      transition: all 0.1s ease;
+    }
+    
+    .spin-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 
+        0 10px 0 #CC6200,
+        0 15px 25px rgba(0,0,0,0.35);
+    }
+    
+    .spin-button:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 
+        0 4px 0 #CC6200,
+        0 6px 10px rgba(0,0,0,0.25);
+    }
+    
+    .spin-button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+    
+    .number-cell {
+      transition: all 0.3s ease;
+    }
+    
+    .number-cell.called {
+      background: #e5e5e5 !important;
+      color: #999 !important;
+      text-decoration: line-through;
+      transform: scale(0.95);
+    }
+    
+    .number-cell.just-called {
+      animation: pulse-highlight 0.5s ease;
+    }
+    
+    @keyframes pulse-highlight {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); background: #FFB800; }
+    }
+    
+    @keyframes ball-spin {
+      0% { transform: rotateY(0deg) scale(1); }
+      25% { transform: rotateY(180deg) scale(0.9); }
+      50% { transform: rotateY(360deg) scale(1); }
+      75% { transform: rotateY(540deg) scale(0.9); }
+      100% { transform: rotateY(720deg) scale(1); }
+    }
+    
+    @keyframes number-appear {
+      0% { opacity: 0; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    
+    .ball-spinning {
+      animation: ball-spin 1s ease-in-out;
+    }
+    
+    .number-appearing {
+      animation: number-appear 0.5s ease-out forwards;
+    }
+    
+    @keyframes confetti-fall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100px) rotate(360deg); opacity: 0; }
+    }
+    
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      animation: confetti-fall 1.5s ease-out forwards;
+    }
+    
+    @keyframes sparkle {
+      0%, 100% { opacity: 0; transform: scale(0); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+    
+    .sparkle {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: radial-gradient(circle, #FFD700 0%, transparent 70%);
+      border-radius: 50%;
+      animation: sparkle 0.8s ease-in-out;
+    }
+    
+    .voice-bubble {
+      animation: voice-pop 3s ease-out forwards;
+      background: linear-gradient(135deg, #FF9500 0%, #FFB800 50%, #FFD700 100%);
+      border: 4px solid #FF7A00;
+      position: relative;
+    }
+    
+    .voice-bubble::before {
+      content: '';
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 20px 15px 0 15px;
+      border-style: solid;
+      border-color: #FF7A00 transparent transparent transparent;
+    }
+    
+    .voice-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 16px 12px 0 12px;
+      border-style: solid;
+      border-color: #FFB800 transparent transparent transparent;
+    }
+    
+    @keyframes voice-pop {
+      0% { opacity: 0; transform: translateY(20px) scale(0.3) rotate(-5deg); }
+      10% { opacity: 1; transform: translateY(-10px) scale(1.15) rotate(2deg); }
+      20% { transform: translateY(0) scale(1) rotate(0deg); }
+      25% { transform: scale(1.05); }
+      30% { transform: scale(1); }
+      80% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-30px) scale(0.8); }
+    }
+    
+    @keyframes text-bounce {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.1) rotate(-2deg); }
+      50% { transform: scale(1.05) rotate(1deg); }
+      75% { transform: scale(1.08) rotate(-1deg); }
+    }
+    
+    @keyframes megaphone-shake {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-10deg); }
+      75% { transform: rotate(10deg); }
+    }
+    
+    .announcement-text {
+      animation: text-bounce 0.6s ease-in-out;
+    }
+    
+    .megaphone-icon {
+      animation: megaphone-shake 0.4s ease-in-out 3;
+    }
+
+    .sound-icon {
+      transition: all 0.2s ease;
+    }
+    
+    .sound-icon:hover {
+      transform: scale(1.1);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-b from-gray-50 to-gray-100 overflow-auto">
+  <div id="app-container" class="w-full min-h-full p-4 md:p-6"><!-- Header -->
+   <div class="flex justify-between items-center mb-4">
+    <h1 id="main-title" class="text-3xl md:text-4xl font-bold text-gray-800 tracking-wide">BINGO</h1><button id="sound-toggle" class="sound-icon p-2 rounded-full hover:bg-gray-200 transition-colors" title="Sonido">
+     <svg id="sound-on-icon" class="w-8 h-8 text-gray-700" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+     </svg>
+     <svg id="sound-off-icon" class="w-8 h-8 text-gray-400 hidden" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /> <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+     </svg></button>
+   </div><!-- Main Ball Section -->
+   <div class="flex flex-col items-center mb-6">
+    <div id="ball-container" class="relative mb-6">
+     <div id="bingo-ball" class="bingo-ball w-36 h-36 md:w-44 md:h-44 rounded-full flex items-center justify-center relative"><span id="current-number" class="text-5xl md:text-6xl font-bold text-white">?</span>
+     </div>
+     <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-visible"></div>
+    </div><!-- Voice Announcement Bubble -->
+    <div id="voice-bubble" class="hidden rounded-3xl px-8 py-5 shadow-2xl mb-8 max-w-md mx-auto">
+     <div class="flex items-center justify-center gap-3"><span id="megaphone" class="megaphone-icon text-4xl">📢</span>
+      <div class="text-center">
+       <p id="voice-prefix" class="text-sm font-bold text-orange-900 uppercase tracking-widest mb-1">¡El número es!</p>
+       <p id="voice-number" class="announcement-text text-4xl md:text-5xl font-bold text-white drop-shadow-lg"></p>
+       <p id="voice-word" class="announcement-text text-2xl md:text-3xl font-bold text-orange-900 mt-1 uppercase"></p>
+      </div><span class="megaphone-icon text-4xl transform scale-x-[-1]">📢</span>
+     </div>
+     <div class="flex justify-center gap-1 mt-2"><span class="text-2xl animate-bounce" style="animation-delay: 0s">🎉</span> <span class="text-2xl animate-bounce" style="animation-delay: 0.1s">✨</span> <span class="text-2xl animate-bounce" style="animation-delay: 0.2s">🎊</span>
+     </div>
+    </div><!-- Spin Button --> <button id="spin-button" class="spin-button px-10 py-4 rounded-full text-2xl md:text-3xl font-bold text-white uppercase tracking-wider"> <span id="button-label">GIRAR</span> </button> <!-- Stats -->
+    <div class="flex gap-6 mt-4 text-gray-600">
+     <div class="text-center">
+      <p class="text-2xl font-bold" id="called-count">0</p>
+      <p class="text-sm">Cantados</p>
+     </div>
+     <div class="text-center">
+      <p class="text-2xl font-bold" id="remaining-count">100</p>
+      <p class="text-sm">Restantes</p>
+     </div>
+    </div><!-- Reset Button --> <button id="reset-button" class="mt-4 px-6 py-2 bg-gray-200 hover:bg-gray-300 rounded-full text-gray-700 font-medium transition-colors"> 🔄 Reiniciar Juego </button>
+   </div><!-- Number Grid -->
+   <div class="max-w-4xl mx-auto">
+    <h2 class="text-center text-lg font-semibold text-gray-600 mb-3">Tablero de Números</h2>
+    <div id="number-grid" class="grid grid-cols-10 gap-1 md:gap-2"><!-- Numbers 1-100 will be generated here -->
+    </div>
+   </div><!-- Called Numbers History -->
+   <div class="max-w-4xl mx-auto mt-6">
+    <h2 class="text-center text-lg font-semibold text-gray-600 mb-3">Últimos Números</h2>
+    <div id="history-container" class="flex flex-wrap justify-center gap-2 min-h-12">
+     <p id="no-history" class="text-gray-400 italic">Ningún número cantado aún</p>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      title_text: 'BINGO',
+      button_text: 'GIRAR',
+      background_color: '#f9fafb',
+      ball_color: '#000000',
+      button_color: '#FFB800',
+      text_color: '#1f2937',
+      accent_color: '#FF9500'
+    };
+
+    // Game state
+    let availableNumbers = [];
+    let calledNumbers = [];
+    let soundEnabled = true;
+    let isSpinning = false;
+
+    // Spanish number pronunciation
+    const numberWords = {
+      1: 'uno', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco',
+      6: 'seis', 7: 'siete', 8: 'ocho', 9: 'nueve', 10: 'diez',
+      11: 'once', 12: 'doce', 13: 'trece', 14: 'catorce', 15: 'quince',
+      16: 'dieciséis', 17: 'diecisiete', 18: 'dieciocho', 19: 'diecinueve', 20: 'veinte',
+      21: 'veintiuno', 22: 'veintidós', 23: 'veintitrés', 24: 'veinticuatro', 25: 'veinticinco',
+      26: 'veintiséis', 27: 'veintisiete', 28: 'veintiocho', 29: 'veintinueve', 30: 'treinta',
+      31: 'treinta y uno', 32: 'treinta y dos', 33: 'treinta y tres', 34: 'treinta y cuatro', 35: 'treinta y cinco',
+      36: 'treinta y seis', 37: 'treinta y siete', 38: 'treinta y ocho', 39: 'treinta y nueve', 40: 'cuarenta',
+      41: 'cuarenta y uno', 42: 'cuarenta y dos', 43: 'cuarenta y tres', 44: 'cuarenta y cuatro', 45: 'cuarenta y cinco',
+      46: 'cuarenta y seis', 47: 'cuarenta y siete', 48: 'cuarenta y ocho', 49: 'cuarenta y nueve', 50: 'cincuenta',
+      51: 'cincuenta y uno', 52: 'cincuenta y dos', 53: 'cincuenta y tres', 54: 'cincuenta y cuatro', 55: 'cincuenta y cinco',
+      56: 'cincuenta y seis', 57: 'cincuenta y siete', 58: 'cincuenta y ocho', 59: 'cincuenta y nueve', 60: 'sesenta',
+      61: 'sesenta y uno', 62: 'sesenta y dos', 63: 'sesenta y tres', 64: 'sesenta y cuatro', 65: 'sesenta y cinco',
+      66: 'sesenta y seis', 67: 'sesenta y siete', 68: 'sesenta y ocho', 69: 'sesenta y nueve', 70: 'setenta',
+      71: 'setenta y uno', 72: 'setenta y dos', 73: 'setenta y tres', 74: 'setenta y cuatro', 75: 'setenta y cinco',
+      76: 'setenta y seis', 77: 'setenta y siete', 78: 'setenta y ocho', 79: 'setenta y nueve', 80: 'ochenta',
+      81: 'ochenta y uno', 82: 'ochenta y dos', 83: 'ochenta y tres', 84: 'ochenta y cuatro', 85: 'ochenta y cinco',
+      86: 'ochenta y seis', 87: 'ochenta y siete', 88: 'ochenta y ocho', 89: 'ochenta y nueve', 90: 'noventa',
+      91: 'noventa y uno', 92: 'noventa y dos', 93: 'noventa y tres', 94: 'noventa y cuatro', 95: 'noventa y cinco',
+      96: 'noventa y seis', 97: 'noventa y siete', 98: 'noventa y ocho', 99: 'noventa y nueve', 100: 'cien'
+    };
+
+/* =========================
+   VOZ REAL (SpeechSynthesis)
+========================= */
+let voices = [];
+
+function loadVoices() {
+  voices = speechSynthesis.getVoices();
+}
+
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function getBestSpanishVoice() {
+  return voices.find(v =>
+    v.lang.startsWith('es') &&
+    (
+      v.name.includes('Google') ||
+      v.name.includes('Microsoft') ||
+      v.name.includes('Pablo') ||
+      v.name.includes('Helena') ||
+      v.name.includes('Laura')
+    )
+  ) || voices.find(v => v.lang.startsWith('es'));
+}
+
+function speakNumber(number, isCustom = false) {
+  if (!soundEnabled) return;
+
+  const voice = getBestSpanishVoice();
+  if (!voice) return;
+
+  let text;
+  if (isCustom) {
+    text = number;
+  } else {
+    text = `Número ${number}`;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.85;   // más natural
+  utterance.pitch = 1.05;
+  utterance.volume = 1;
+
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance);
+}
+
+
+    // Initialize game
+    function initGame() {
+      availableNumbers = Array.from({ length: 100 }, (_, i) => i + 1);
+      calledNumbers = [];
+      createNumberGrid();
+      updateStats();
+      updateHistory();
+      document.getElementById('current-number').textContent = '?';
+    }
+
+    // Create number grid
+    function createNumberGrid() {
+      const grid = document.getElementById('number-grid');
+      grid.innerHTML = '';
+      
+      for (let i = 1; i <= 100; i++) {
+        const cell = document.createElement('div');
+        cell.id = `cell-${i}`;
+        cell.className = 'number-cell bg-white rounded-lg p-1 md:p-2 text-center font-semibold text-gray-800 shadow-sm border border-gray-200 text-sm md:text-base cursor-default hover:shadow-md transition-shadow';
+        cell.textContent = i;
+        grid.appendChild(cell);
+      }
+    }
+
+    // Spin and get random number
+    function spinNumber() {
+      if (isSpinning || availableNumbers.length === 0) return;
+      
+      isSpinning = true;
+      const spinButton = document.getElementById('spin-button');
+      const ball = document.getElementById('bingo-ball');
+      const numberDisplay = document.getElementById('current-number');
+      
+      spinButton.disabled = true;
+      
+      // Start spinning animation
+      ball.classList.add('ball-spinning');
+      numberDisplay.textContent = '?';
+      
+      // Rapid number cycling effect
+      let cycleCount = 0;
+      const cycleInterval = setInterval(() => {
+        const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+        numberDisplay.textContent = availableNumbers[randomIndex];
+        cycleCount++;
+      }, 50);
+      
+      // After animation, show final number
+      setTimeout(() => {
+        clearInterval(cycleInterval);
+        ball.classList.remove('ball-spinning');
+        
+        // Pick random number
+        const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+        const selectedNumber = availableNumbers[randomIndex];
+        
+        // Remove from available
+        availableNumbers.splice(randomIndex, 1);
+        calledNumbers.push(selectedNumber);
+        
+        // Display number with animation
+        numberDisplay.classList.add('number-appearing');
+        numberDisplay.textContent = selectedNumber;
+        
+        // Update grid cell
+        const cell = document.getElementById(`cell-${selectedNumber}`);
+        cell.classList.add('called', 'just-called');
+        setTimeout(() => cell.classList.remove('just-called'), 500);
+        
+        // Show confetti
+        createConfetti();
+        
+        // Show voice announcement
+        showVoiceAnnouncement(selectedNumber);
+	speakNumber(selectedNumber);
+        
+        // Update stats
+        updateStats();
+        updateHistory();
+        
+        // Re-enable button
+        setTimeout(() => {
+          numberDisplay.classList.remove('number-appearing');
+          spinButton.disabled = false;
+          isSpinning = false;
+          
+          // Check if game over
+          if (availableNumbers.length === 0) {
+            spinButton.disabled = true;
+            showVoiceAnnouncement('¡BINGO! Todos los números han sido cantados', true);
+	    speakNumber('¡Bingo! Todos los números han sido cantados', true);
+          }
+        }, 500);
+        
+      }, 1000);
+    }
+
+    // Show voice announcement bubble
+    function showVoiceAnnouncement(number, isCustom = false) {
+      const bubble = document.getElementById('voice-bubble');
+      const prefix = document.getElementById('voice-prefix');
+      const numberEl = document.getElementById('voice-number');
+      const wordEl = document.getElementById('voice-word');
+      const megaphone = document.getElementById('megaphone');
+      
+      if (isCustom) {
+        prefix.textContent = '🎉 ¡FELICIDADES! 🎉';
+        numberEl.textContent = '';
+        wordEl.textContent = number;
+      } else {
+        const word = numberWords[number] || number;
+        const exclamations = ['¡ATENCIÓN!', '¡Y SALE EL...!', '¡TENEMOS EL...!', '¡AHÍ VA EL...!', '¡ES EL...!'];
+        const randomExclaim = exclamations[Math.floor(Math.random() * exclamations.length)];
+        
+        prefix.textContent = randomExclaim;
+        numberEl.textContent = number;
+        wordEl.textContent = `¡${word.toUpperCase()}!`;
+      }
+      
+      // Reset animations
+      bubble.classList.remove('hidden');
+      bubble.classList.remove('voice-bubble');
+      numberEl.classList.remove('announcement-text');
+      wordEl.classList.remove('announcement-text');
+      megaphone.classList.remove('megaphone-icon');
+      
+      void bubble.offsetWidth; // Trigger reflow
+      
+      bubble.classList.add('voice-bubble');
+      numberEl.classList.add('announcement-text');
+      wordEl.classList.add('announcement-text');
+      megaphone.classList.add('megaphone-icon');
+      
+      setTimeout(() => {
+        bubble.classList.add('hidden');
+      }, 3000);
+    }
+
+    // Create confetti effect
+    function createConfetti() {
+      const container = document.getElementById('confetti-container');
+      const colors = ['#FFB800', '#FF9500', '#FF7A00', '#FFD700', '#FFA500'];
+      
+      for (let i = 0; i < 20; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = `${Math.random() * 100}%`;
+        confetti.style.top = '50%';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        confetti.style.animationDelay = `${Math.random() * 0.3}s`;
+        container.appendChild(confetti);
+        
+        setTimeout(() => confetti.remove(), 2000);
+      }
+      
+      // Add sparkles
+      for (let i = 0; i < 5; i++) {
+        const sparkle = document.createElement('div');
+        sparkle.className = 'sparkle';
+        sparkle.style.left = `${20 + Math.random() * 60}%`;
+        sparkle.style.top = `${20 + Math.random() * 60}%`;
+        sparkle.style.animationDelay = `${Math.random() * 0.5}s`;
+        container.appendChild(sparkle);
+        
+        setTimeout(() => sparkle.remove(), 1000);
+      }
+    }
+
+    // Update statistics
+    function updateStats() {
+      document.getElementById('called-count').textContent = calledNumbers.length;
+      document.getElementById('remaining-count').textContent = availableNumbers.length;
+    }
+
+    // Update history
+    function updateHistory() {
+      const container = document.getElementById('history-container');
+      const noHistory = document.getElementById('no-history');
+      
+      if (calledNumbers.length === 0) {
+        noHistory.classList.remove('hidden');
+        container.querySelectorAll('.history-item').forEach(el => el.remove());
+        return;
+      }
+      
+      noHistory.classList.add('hidden');
+      
+      // Show last 10 numbers
+      const lastNumbers = calledNumbers.slice(-10).reverse();
+      container.querySelectorAll('.history-item').forEach(el => el.remove());
+      
+      lastNumbers.forEach((num, index) => {
+        const item = document.createElement('div');
+        item.className = `history-item w-10 h-10 rounded-full flex items-center justify-center font-bold text-white shadow-md ${index === 0 ? 'bg-orange-500 scale-110' : 'bg-gray-400'}`;
+        item.textContent = num;
+        container.appendChild(item);
+      });
+    }
+
+    // Toggle sound
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-on-icon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('sound-off-icon').classList.toggle('hidden', soundEnabled);
+    }
+
+    // Reset game with confirmation
+    function resetGame() {
+      const resetButton = document.getElementById('reset-button');
+      
+      if (resetButton.dataset.confirming === 'true') {
+        initGame();
+        resetButton.textContent = '🔄 Reiniciar Juego';
+        resetButton.dataset.confirming = 'false';
+        resetButton.classList.remove('bg-red-500', 'text-white', 'hover:bg-red-600');
+        resetButton.classList.add('bg-gray-200', 'hover:bg-gray-300', 'text-gray-700');
+      } else {
+        resetButton.textContent = '¿Confirmar reinicio?';
+        resetButton.dataset.confirming = 'true';
+        resetButton.classList.remove('bg-gray-200', 'hover:bg-gray-300', 'text-gray-700');
+        resetButton.classList.add('bg-red-500', 'text-white', 'hover:bg-red-600');
+        
+        setTimeout(() => {
+          if (resetButton.dataset.confirming === 'true') {
+            resetButton.textContent = '🔄 Reiniciar Juego';
+            resetButton.dataset.confirming = 'false';
+            resetButton.classList.remove('bg-red-500', 'text-white', 'hover:bg-red-600');
+            resetButton.classList.add('bg-gray-200', 'hover:bg-gray-300', 'text-gray-700');
+          }
+        }, 3000);
+      }
+    }
+
+    // Config change handler
+    async function onConfigChange(config) {
+      const title = config.title_text || defaultConfig.title_text;
+      const buttonText = config.button_text || defaultConfig.button_text;
+      
+      document.getElementById('main-title').textContent = title;
+      document.getElementById('button-label').textContent = buttonText;
+    }
+
+    // Map to capabilities
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    // Map to edit panel values
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['title_text', config.title_text || defaultConfig.title_text],
+        ['button_text', config.button_text || defaultConfig.button_text]
+      ]);
+    }
+
+    // Event listeners
+    document.getElementById('spin-button').addEventListener('click', spinNumber);
+    document.getElementById('sound-toggle').addEventListener('click', toggleSound);
+    document.getElementById('reset-button').addEventListener('click', resetGame);
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        spinNumber();
+      }
+    });
+
+    // Initialize
+    initGame();
+
+    // Initialize Element SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b649bb332abc6c1',t:'MTc2NzEyOTkxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
